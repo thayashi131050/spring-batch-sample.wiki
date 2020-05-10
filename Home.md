@@ -1,8 +1,108 @@
 Welcome to the spring-batch-sample wiki!
 
 # Spring Boot で Spring Batch プログラムを作る
-- [Spring Batch Guide](https://spring.io/guides/gs/batch-processing/)
-- 執筆予定
+## ガイド
+[Spring Batch Guide](https://spring.io/guides/gs/batch-processing/)
+
+## 手順
+### 1. Spring Boot プロジェクトの作成
+#### Spring Initializr
+[Spring Initializr](https://start.spring.io/#!type=maven-project&language=java&platformVersion=2.2.7.RELEASE&packaging=jar&jvmVersion=1.8&groupId=com.example&artifactId=batchprocessing&name=batchprocessing&description=Demo%20project%20for%20Spring%20Boot&packageName=com.example.batchprocessing&dependencies=batch,hsql) のサイトからSpring Boot プロジェクトを作成する。  
+
+- Project Metadata
+  - Artifact: `batchprocessing`
+  - その他はデフォルトのまま
+- Dependencies
+  - `Spring Batch`
+  - `HyperSQL Database`
+    - ここでは組込のデータベースを利用
+
+#### 動作確認
+Mavenでビルド、実行を行う。(`mvn spring-boot:run`)  
+`BUILD SUCCESS`のログが出力されればOK。  
+Mavenでのビルドについてはページ最後の参考文献を参照のこと。
+
+```
+PS C:\workspace\batchprocessing> & "c:\workspace\batchprocessing\mvnw.cmd" spring-boot:run -f "c:\workspace\batchprocessing\pom.xml"
+--- 省略 ---
+2020-05-10 11:59:23.015  INFO 9616 --- [           main] c.e.b.BatchprocessingApplication         : Started BatchprocessingApplication in 1.84 seconds (JVM running for 2.3)
+2020-05-10 11:59:23.020  INFO 9616 --- [extShutdownHook] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown initiated...
+2020-05-10 11:59:23.054  INFO 9616 --- [extShutdownHook] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown completed.
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  11.921 s
+[INFO] Finished at: 2020-05-10T11:59:23+09:00
+[INFO] ------------------------------------------------------------------------
+```
+
+### 2. バッチプログラムの作成
+#### プログラム概要
+CSVファイルからデータを読み込み、データベースに出力する。  
+Spring BatchのChunkモデルを利用する。Spring Batchの基本的な考え方はページ最後の参考文献を参照のこと。
+
+#### フォルダ構成
+ガイドに記載の[サンプルプログラム](https://github.com/spring-guides/gs-batch-processing/archive/master.zip)をダウンロードして、1. の手順で作成したプロジェクトにコピーする。  
+(zipファイル内の`complete`フォルダからコピー)  
+個々のファイルの詳細はガイドを参照のこと。
+
+- src/main
+  - java
+    - com/example/batchprocessing
+      - **BatchConfiguration.java**
+        - Reader/Processor/Writer の定義
+        - Job/Step の定義
+        - 各種アノテーションによって実行時に必要なクラスが関連付けられる(Dependency Injection)
+      - **BatchProcessingApplication.java**
+        - メインプログラム
+        - 1.の手順で作成された`BatchprocessingApplication.java`は置き換える
+      - **JobCompletionNotificationListener.java**
+        - Jobのリスナー
+        - Job完了時に処理結果の検証を実行
+      - **Person.java**
+        - 入出力データのDTOクラス
+      - **PersonItemProcessor.java**
+        - Processorの実装
+  - resources
+    - **sample-data.csv**
+      - 入力データ
+    - **schema-all.sql**
+      - 出力データを格納するテーブルを定義
+
+#### 動作確認
+Mavenでビルド、実行を行う。(`mvn spring-boot:run`)  
+`PersonItemProcessor`のログから、CSVファイルから読み込んだデータが変換されていること、  
+`JobCompletionNotificationListener`のログから、変換後のデータがテーブルに格納されていることが確認できる。
+
+```
+PS C:\workspace\batchprocessing> & "c:\workspace\batchprocessing\mvnw.cmd" spring-boot:run -f "c:\workspace\batchprocessing\pom.xml"
+--- 省略 ---
+2020-05-10 12:04:19.272  INFO 13472 --- [           main] c.e.b.BatchProcessingApplication         : Started BatchProcessingApplication in 2.095 seconds (JVM running for 2.721)
+2020-05-10 12:04:19.274  INFO 13472 --- [           main] o.s.b.a.b.JobLauncherCommandLineRunner   : Running default command line with: []
+2020-05-10 12:04:19.400  INFO 13472 --- [           main] o.s.b.c.l.support.SimpleJobLauncher      : Job: [FlowJob: [name=importUserJob]] launched with the following parameters: [{run.id=1}]
+2020-05-10 12:04:19.442  INFO 13472 --- [           main] o.s.batch.core.job.SimpleStepHandler     : Executing step: [step1]
+2020-05-10 12:04:19.537  INFO 13472 --- [           main] c.e.batchprocessing.PersonItemProcessor  : Converting (firstName: Jill, lastName: Doe) into (firstName: JILL, lastName: DOE)
+2020-05-10 12:04:19.539  INFO 13472 --- [           main] c.e.batchprocessing.PersonItemProcessor  : Converting (firstName: Joe, lastName: Doe) into (firstName: JOE, lastName: DOE)
+2020-05-10 12:04:19.539  INFO 13472 --- [           main] c.e.batchprocessing.PersonItemProcessor  : Converting (firstName: Justin, lastName: Doe) into (firstName: JUSTIN, lastName: DOE)
+2020-05-10 12:04:19.543  INFO 13472 --- [           main] c.e.batchprocessing.PersonItemProcessor  : Converting (firstName: Jane, lastName: Doe) into (firstName: JANE, lastName: DOE)
+2020-05-10 12:04:19.543  INFO 13472 --- [           main] c.e.batchprocessing.PersonItemProcessor  : Converting (firstName: John, lastName: Doe) into (firstName: JOHN, lastName: DOE)
+2020-05-10 12:04:19.552  INFO 13472 --- [           main] o.s.batch.core.step.AbstractStep         : Step: [step1] executed in 105ms
+2020-05-10 12:04:19.556  INFO 13472 --- [           main] c.e.b.JobCompletionNotificationListener  : !!! JOB FINISHED! Time to verify the results
+2020-05-10 12:04:19.589  INFO 13472 --- [           main] c.e.b.JobCompletionNotificationListener  : Found <firstName: JILL, lastName: DOE> in the database.
+2020-05-10 12:04:19.626  INFO 13472 --- [           main] c.e.b.JobCompletionNotificationListener  : Found <firstName: JOE, lastName: DOE> in the database.
+2020-05-10 12:04:19.629  INFO 13472 --- [           main] c.e.b.JobCompletionNotificationListener  : Found <firstName: JUSTIN, lastName: DOE> in the database.
+2020-05-10 12:04:19.631  INFO 13472 --- [           main] c.e.b.JobCompletionNotificationListener  : Found <firstName: JANE, lastName: DOE> in the database.
+2020-05-10 12:04:19.634  INFO 13472 --- [           main] c.e.b.JobCompletionNotificationListener  : Found <firstName: JOHN, lastName: DOE> in the database.
+2020-05-10 12:04:19.645  INFO 13472 --- [           main] o.s.b.c.l.support.SimpleJobLauncher      : Job: [FlowJob: [name=importUserJob]] completed with the following parameters: [{run.id=1}] and the following status: [COMPLETED] in 133ms
+2020-05-10 12:04:19.684  INFO 13472 --- [extShutdownHook] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown initiated...
+2020-05-10 12:04:19.698  INFO 13472 --- [extShutdownHook] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown completed.
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  10.451 s
+[INFO] Finished at: 2020-05-10T12:04:19+09:00
+[INFO] ------------------------------------------------------------------------
+```
 
 # Spring Boot のデータソース設定
 - [Spring Boot - Working with SQL Databases](https://docs.spring.io/spring-boot/docs/2.2.6.RELEASE/reference/htmlsingle/#boot-features-sql)
