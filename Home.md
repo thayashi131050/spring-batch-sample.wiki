@@ -108,7 +108,19 @@ PS C:\workspace\batchprocessing> & "c:\workspace\batchprocessing\mvnw.cmd" sprin
 - [Spring Boot - Working with SQL Databases](https://docs.spring.io/spring-boot/docs/2.2.6.RELEASE/reference/htmlsingle/#boot-features-sql)
 - [Spring Boot - Application Properties#Data Properties](https://docs.spring.io/spring-boot/docs/2.2.6.RELEASE/reference/html/appendix-application-properties.html#data-properties)
 
-## 書き込み先にローカルDBを使用する  
+## インメモリDBを使用する
+インメモリDBを使用する場合はPOMに依存関係を追加するだけで良い。接続先の設定は不要。  
+例）`HyperSQL Database`を使用する場合  
+pom.xml:
+```
+<dependency>
+	<groupId>org.hsqldb</groupId>
+	<artifactId>hsqldb</artifactId>
+	<scope>runtime</scope>
+</dependency>
+```
+
+## ローカルDBを使用する  
 書き込み先DBにpostgresを指定して、テーブルに書き込む。
 - [使用するDBの変更(組込み⇒ローカル)](https://github.com/thayashi131050/spring-batch-sample/pull/4/commits/b1fdacbe7880cb405caf9936a405f23383ba8af2)
 
@@ -136,7 +148,11 @@ spring.datasource.initialization-mode=always
   - pom.xml
   hsqldbからpostgresqlに変更。
 
-## 読み込み元にローカルDBを使用する  
+# Spring Batch の入出力設定
+## ファイルの入出力
+- 執筆予定
+
+## DBの入出力
   読み込み元をcsvファイルからDBに変更する。加えて、DBから読み込んだ2つの文字列を結合して別のテーブルに書き込む。
 - [入力の変更(ファイル⇒DB)](https://github.com/thayashi131050/spring-batch-sample/pull/10/commits/575731e9201e20bef411a2e90ad6e69a715765c0)
 
