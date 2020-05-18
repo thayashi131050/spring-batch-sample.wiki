@@ -150,7 +150,24 @@ spring.datasource.initialization-mode=always
 
 # Spring Batch の入出力設定
 ## ファイルの入出力
-- 執筆予定
+- CSVファイルからの入力
+  - CSVファイルの値を入力データとして扱うには、FlatFileItemReaderBuilderクラスを使用して  
+ファイル読込みからPersonクラスへの変換までを行うことができる。
+    - src/main/java/com/example/batchprocessing/BatchConfiguration.java
+```
+	@Bean
+	public FlatFileItemReader<Person> reader() {
+		return new FlatFileItemReaderBuilder<Person>()
+			.name("personItemReader")
+			.resource(new ClassPathResource("sample-data.csv"))
+			.delimited()
+			.names(new String[]{"firstName", "lastName"})
+			.fieldSetMapper(new BeanWrapperFieldSetMapper<Person>() {{
+				setTargetType(Person.class);
+			}})
+			.build();
+	}
+```
 
 ## DBの入出力
   読み込み元をcsvファイルからDBに変更する。加えて、DBから読み込んだ2つの文字列を結合して別のテーブルに書き込む。
@@ -174,7 +191,7 @@ spring.datasource.initialization-mode=always
   - JdbcCursorItemReaderにてDBから取得するレコードのMapperが必要になるので、PersonMapperクラスを追加する
     - src/main/java/com/example/batchprocessing/PersonMapper.java
 
-- 確認用に起動時に読み込みtableへレコードを追加、出力tableを作成を行う
+- 動作確認のために、バッチ起動時に入力Tableにレコードを追加と、出力tableの再作成を行う。
   - src/main/resources/schema-all.sql
 
 - firstName, lastNameからfullNameを取得する処理を追加する。
@@ -190,7 +207,47 @@ spring.datasource.initialization-mode=always
     - src/main/java/com/example/batchprocessing/PersonItemProcessor.java
 
 # Spring Batch で O/Rマッパー(MyBatis)を使う
-- 執筆予定
+Spring Batch + MybatisでDBの更新を行う。
+- [jdbcからMybatisへ変更](https://github.com/thayashi131050/spring-batch-sample/commit/f951063d0ade1f60278d9c23782844185649c536)
+## 手順
+- ItemReader, ItemWriterのMybatis対応
+  - バッチの読込みプロセスにあたるメソッドをJdbcCursorItemReaderからMyBatisCursorItemReaderに変更する。
+  - バッチの書込みプロセスにあたるメソッドをJdbcBatchItemWriterからMyBatisBatchItemWriterに変更する。
+    - src/main/java/com/example/batchprocessing/BatchConfiguration.java
+```
+        public MyBatisCursorItemReader<Person> reader() {
+            return new MyBatisCursorItemReaderBuilder<Person>()
+                    .sqlSessionFactory(sqlSessionFactory)
+                    .queryId("com.example.batchprocessing.PersonMapper.select")
+                    .build();
+        }
+```
+```
+	public MyBatisBatchItemWriter<Person> writer(DataSource dataSource) {
+		return new MyBatisBatchItemWriterBuilder<Person>()
+			.sqlSessionFactory(sqlSessionFactory)
+			.statementId("com.example.batchprocessing.PersonMapper.save")
+			.build();
+	}
+```
+- PersonMapperインターフェースの作成
+  - PersonMapperクラスをインターフェースに変更する。
+```
+	public interface PersonMapper {
+	    public List<Person> select();
+	    public void save(Person person);
+	}
+```
+- マッピングファイルの作成（PersonMapper.xml）
+  - マッピングファイルを自動的に読み込ませるためには、 PersonMapperインタフェースのパッケージ階層と同じ階層で  
+マッピングファイルをクラスパス上に格納する必要がある。([マッピングファイルの作成](https://terasolunaorg.github.io/guideline/5.0.0.RELEASE/ja/ArchitectureInDetail/DataAccessMyBatis3.html#dataaccessmybatis3howtodababaseaccesscreatemappingfile))
+    - src/main/resources/com/example/batchprocessing/PersonMapper.xml
+
+- 自動マッピングの警告ログ
+  - 自動マッピング対象のプロパティが存在しない(又はプロパティ型がサポート外の)カラムを検知した時に  
+警告ログを出力するようにプロパティを追加。([Mybatis-setting autoMappingUnknownColumnBehavior](https://mybatis.org/mybatis-3/ja/configuration.html#settings))
+    - src/main/resources/application.properties  
+`mybatis.configuration.auto-mapping-unknown-column-behavior=WARNING`
 
 # Spring Boot でのユニットテスト
 - 執筆予定
