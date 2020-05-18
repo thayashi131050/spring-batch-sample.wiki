@@ -244,8 +244,7 @@ Spring Batch + MybatisでDBの更新を行う。
     - src/main/resources/com/example/batchprocessing/PersonMapper.xml
 
 - 自動マッピングの警告ログ
-  - 自動マッピング対象のプロパティが存在しない(又はプロパティ型がサポート外の)カラムを検知した時に  
-警告ログを出力するようにプロパティを追加。([Mybatis-setting autoMappingUnknownColumnBehavior](https://mybatis.org/mybatis-3/ja/configuration.html#settings))
+  - 自動マッピング対象のプロパティが存在しない(又はプロパティ型がサポート外の)カラムを検知した時に警告ログを出力するようにプロパティを追加。([Mybatis-setting autoMappingUnknownColumnBehavior](https://mybatis.org/mybatis-3/ja/configuration.html#settings))
     - src/main/resources/application.properties  
 `mybatis.configuration.auto-mapping-unknown-column-behavior=WARNING`
 
