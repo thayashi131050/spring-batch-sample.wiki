@@ -257,12 +257,28 @@ Spring Batch + MybatisでDBの更新を行う。
 # 参考文献
 ## Spring Batch
 - [Spring Batch](https://spring.io/projects/spring-batch)
+  - Spring Batch の公式ドキュメント
 - [Spring Initializr](https://start.spring.io/)
+  - Spring Boot アプリケーション作成ツール
 - [Leaning Spring Batch](https://www.baeldung.com/tag/spring-batch/)
+  - Spring Batch の学習
 
 ## Maven
 - [Maven 3.5のビルドライフサイクルを学ぶ](https://qiita.com/rubytomato@github/items/8b159a9e4376bbe04d0b)
+  - Maven の学習(簡易版)
 - [Apache Maven Tutorial](https://www.codetab.org/tutorial/apache-maven/introduction/)
+  - Maven の学習(詳細版)
+
+## MyBatis
+- [MyBatis](https://mybatis.org/mybatis-3/ja/index.html)
+  - MyBatis の公式ドキュメント
+  - MyBatis の基本ライブラリ
+- [MyBatis Spring](http://mybatis.org/spring/ja/index.html)
+  - MyBatis の公式ドキュメント
+  - MyBatis のSpring用ライブラリ
+- [MyBatis Spring Boot](http://mybatis.org/spring-boot-starter/mybatis-spring-boot-autoconfigure/index.html)
+  - MyBatis の公式ドキュメント
+  - MyBatis のSpring Boot用ライブラリ
 
 ## ローカルDBを使用する
 - [Spring Batch サンプルコード (Java/Gradle)](https://www.qoosky.io/techs/3f60bee741)
