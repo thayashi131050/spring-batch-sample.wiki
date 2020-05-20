@@ -207,13 +207,30 @@ spring.datasource.initialization-mode=always
     - src/main/java/com/example/batchprocessing/PersonItemProcessor.java
 
 # Spring Batch で O/Rマッパー(MyBatis)を使う
-Spring Batch + MybatisでDBの更新を行う。
+Spring Batch + MybatisでDBの更新を行う。  
+Mybatisを利用することにより、マッピングファイル（JavaソースとSQL文を関連付けるファイル）を修正するだけで、Javaソースに修正を入れずにSQLを修正することができるようになる。
 - [jdbcからMybatisへ変更](https://github.com/thayashi131050/spring-batch-sample/commit/f951063d0ade1f60278d9c23782844185649c536)
 ## 手順
+- pomに依存関係を追加
+  - Spring BootにMyBatisを組み込むために「mybatis-spring-boot-starter」をpomに追加する。  
+これでMyBatis本体とMyBatis-Springが導入できる。
+    - pom.xml 
+```
+		<dependency>
+			<groupId>org.mybatis.spring.boot</groupId>
+			<artifactId>mybatis-spring-boot-starter</artifactId>
+			<version>2.1.2</version>
+		</dependency>
+```
 - ItemReader, ItemWriterのMybatis対応
-  - バッチの読込みプロセスにあたるメソッドをJdbcCursorItemReaderからMyBatisCursorItemReaderに変更する。
-  - バッチの書込みプロセスにあたるメソッドをJdbcBatchItemWriterからMyBatisBatchItemWriterに変更する。
+  - バッチの読込みプロセスにあたるメソッドをJdbcCursorItemReaderからMyBatisCursorItemReaderに変更する。MyBatisCursorItemReaderBuilderを使用し、指定したqueryIdに紐づくSQLをマッピングファイルから取得して読み込む。
+  - バッチの書込みプロセスにあたるメソッドをJdbcBatchItemWriterからMyBatisBatchItemWriterに変更する。MyBatisBatchItemWriterBuilderを使用し、指定したqueryIdに紐づくSQLをマッピングファイルから取得して書き込む。
+  - mybatis-spring-boot-starter導入に伴い、内部でDataSourceからSqlSessionFactoryが作成されるため、SqlSessionFactoryを使用するよう変更する。
     - src/main/java/com/example/batchprocessing/BatchConfiguration.java
+```
+	@Autowired
+	private SqlSessionFactory sqlSessionFactory;
+```
 ```
         public MyBatisCursorItemReader<Person> reader() {
             return new MyBatisCursorItemReaderBuilder<Person>()
@@ -279,8 +296,13 @@ Spring Batch + MybatisでDBの更新を行う。
 - [MyBatis Spring Boot](http://mybatis.org/spring-boot-starter/mybatis-spring-boot-autoconfigure/index.html)
   - MyBatis の公式ドキュメント
   - MyBatis のSpring Boot用ライブラリ
+- [SpringBatchとMyBatisでDBを定期更新する-Qiita](https://qiita.com/hysdsk/items/80caee7046308774401d)
+  - SpringBatchとMyBatisを使用しているサンプル。github上にソースが置いてあり、参考にした。
 
-## ローカルDBを使用する
+## DB接続
 - [Spring Batch サンプルコード (Java/Gradle)](https://www.qoosky.io/techs/3f60bee741)
+  - [Spring Batch Guide](https://spring.io/guides/gs/batch-processing/)を、DB接続に改変したサンプル。
 - [Spring Batch 4.1.x - Reference Documentation - ItemReaders and ItemWriters](https://kagamihoge.hatenablog.com/entry/2019/03/17/183628)
+  - JdbcCursorItemReaderについて参考にしたサイト。ItemReaders、ItemWritersについて大まかに書いてある。
 - [JdbcPagingItemReader/JdbcCursorItemReader/JdbcBatchItemWriterの実装サンプル](https://qiita.com/yuuman/items/9c28b8af0e2b08ad200c#jdbccursoritemreader)
+  - JdbcCursorItemReaderについて参考にしたサイト。
