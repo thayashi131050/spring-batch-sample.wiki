@@ -126,22 +126,24 @@ pom.xml:
 
 ### 手順
 - postgresへの接続情報を読み込ませるために、プロパティファイルにDBの接続情報を追記する。
-  - src/main/resources/application.properties
-  ```
+```
+src/main/resources/application.properties
+
   spring.datasource.driver-class-name=org.postgresql.Driver
   spring.datasource.url=jdbc:postgresql://localhost:5432/postgres
   spring.datasource.username=postgres
   spring.datasource.password=postgres
-  ```
+```
 
 - postgres側がSQLを解釈できるように、PostgreSQL用の構文に書き換える。  
   - src/main/resources/schema-all.sql
 
 - 起動時にschema-all.sqlを自動実行させるためプロパティファイルに以下を加える。
-  - src/main/resources/application.properties  
 ```
+src/main/resources/application.properties
 SQLファイルを利用したデータベース初期化を行うかどうかの設定。alwaysを設定することで起動時に初期化する。
-spring.datasource.initialization-mode=always
+
+    spring.datasource.initialization-mode=always
 ```
 
 - POMにPostgreSQLの依存関係を追記する。
@@ -153,8 +155,9 @@ spring.datasource.initialization-mode=always
 - CSVファイルからの入力
   - CSVファイルの値を入力データとして扱うには、FlatFileItemReaderBuilderクラスを使用して  
 ファイル読込みからPersonクラスへの変換までを行うことができる。
-    - src/main/java/com/example/batchprocessing/BatchConfiguration.java
 ```
+src/main/java/com/example/batchprocessing/BatchConfiguration.java
+
 	@Bean
 	public FlatFileItemReader<Person> reader() {
 		return new FlatFileItemReaderBuilder<Person>()
@@ -176,8 +179,9 @@ spring.datasource.initialization-mode=always
 ### 手順
 - 入力情報をcsvファイルからDBへ変更する  
   - バッチの読込みプロセスにあたるメソッドを、FlatFileItemReaderから[JdbcCursorItemReader](https://kagamihoge.hatenablog.com/entry/2019/03/17/183628)に変更して、DBからレコードを取得するように変更する。
-    - src/main/java/com/example/batchprocessing/BatchConfiguration.java
 ```
+src/main/java/com/example/batchprocessing/BatchConfiguration.java
+
     public JdbcCursorItemReader<Person> reader() {
 
         return new JdbcCursorItemReaderBuilder<Person>()
@@ -196,8 +200,9 @@ spring.datasource.initialization-mode=always
 
 - firstName, lastNameからfullNameを取得する処理を追加する。
   - PersonクラスにfullNameを取得する処理を追加する。
-    - src/main/java/com/example/batchprocessing/Person.java
 ```
+src/main/java/com/example/batchprocessing/Person.java
+
 	public String getFullName() {
 		return this.firstName + this.lastName;
 	}
@@ -214,8 +219,9 @@ Mybatisを利用することにより、マッピングファイル（Javaソー
 - pomに依存関係を追加
   - Spring BootにMyBatisを組み込むために「mybatis-spring-boot-starter」をpomに追加する。  
 これでMyBatis本体とMyBatis-Springが導入できる。
-    - pom.xml 
 ```
+pom.xml
+
 		<dependency>
 			<groupId>org.mybatis.spring.boot</groupId>
 			<artifactId>mybatis-spring-boot-starter</artifactId>
@@ -266,10 +272,76 @@ Mybatisを利用することにより、マッピングファイル（Javaソー
 `mybatis.configuration.auto-mapping-unknown-column-behavior=WARNING`
 
 # Spring Boot でのユニットテスト
-- 執筆予定
+作成したspring Batchのユニットテストを実装する。
+## 手順
+- 依存関係の追加
+  - 依存関係にspring-test-dbunitとdbunitを加える。
+```
+pom.xml
+
+	<dependency>
+		<groupId>com.github.springtestdbunit</groupId>
+		<artifactId>spring-test-dbunit</artifactId>
+		<version>1.3.0</version>
+		<scope>test</scope>
+	</dependency>
+	<dependency>
+		<groupId>org.dbunit</groupId>
+		<artifactId>dbunit</artifactId>
+		<version>2.6.0</version>
+		<scope>test</scope>
+	</dependency>
+```
+- ユニットテストを実行するクラスの作成  
+  - テストクラスにアノテーションを付与する。
+    - @RunWith(SpringRunner.class)
+      - Springの機能が使えるようになる。
+    - @SpringBootTest
+      - application.propertiesなどを読み込めるようになる。
+    - @TestExecutionListeners(...)
+      - テストを監視し、様々な機能を提供するlistenerを設定できる。
+  - テストメソッドにアノテーションを付与する。
+    - @ExpectedDatabase
+      - テスト実行後のデータベースの想定結果を定義できる。
+```
+src/test/java/com/example/batchprocessing/BatchProcessingApplicationTest.java
+
+    @RunWith(SpringRunner.class)
+    @SpringBootTest
+    @TestExecutionListeners({
+        DependencyInjectionTestExecutionListener.class, DbUnitTestExecutionListener.class
+    })
+    public class BatchProcessingApplicationTest {
+    	...
+    }
+```
+```
+        @Test
+        @ExpectedDatabase(
+            value="/dbunit/expectedDataset1.xml",
+            assertionMode=DatabaseAssertionMode.NON_STRICT
+        )
+        public void test() throws Exception{
+            BatchProcessingApplication.main(new String[] {""});
+        }
+```
+
+- 想定結果ファイルの作成
+  - 確認したいテーブルをタグ名にし、そのテーブルのバッチ実行後の想定レコードを記述する。
+```
+src/test/resources/dbunit/expectedDataset1.xml 
+
+    <peopleoutput person_id="1" full_name="ABCAAA"/>
+    <peopleoutput person_id="2" full_name="BCDAAA"/>
+    <peopleoutput person_id="3" full_name="CDEAAA"/>
+    <peopleoutput person_id="4" full_name="DEFAAA"/>
+```
+
+
 - [Testing a Spring Batch Job](https://www.baeldung.com/spring-batch-testing-job)
 - [Spring Batch - Unit Testing](https://docs.spring.io/spring-batch/docs/current/reference/html/index-single.html#testing)
 - [SpringBootのテストでDBUnitを利用する](https://qiita.com/kurukuruz/items/a3c09f818ae41e59f1b5)
+- [SpringBootでDBも絡めた単体テストを書いてみる](https://ucwork.hatenablog.com/entry/2018/08/26/145605)
 
 # 参考文献
 ## Spring Batch
@@ -297,11 +369,11 @@ Mybatisを利用することにより、マッピングファイル（Javaソー
   - MyBatis の公式ドキュメント
   - MyBatis のSpring Boot用ライブラリ
 - [SpringBatchとMyBatisでDBを定期更新する-Qiita](https://qiita.com/hysdsk/items/80caee7046308774401d)
-  - SpringBatchとMyBatisを使用しているサンプル。github上にソースが置いてあり、参考にした。
+  - SpringBatchとMyBatisを使用しているサンプル。
 
 ## DB接続
 - [Spring Batch サンプルコード (Java/Gradle)](https://www.qoosky.io/techs/3f60bee741)
-  - [Spring Batch Guide](https://spring.io/guides/gs/batch-processing/)を、DB接続に改変したサンプル。
+  - [Spring Batch Guide](https://spring.io/guides/gs/batch-processing/)を、CSV読込からDB読込に改変したサンプル。
 - [Spring Batch 4.1.x - Reference Documentation - ItemReaders and ItemWriters](https://kagamihoge.hatenablog.com/entry/2019/03/17/183628)
   - JdbcCursorItemReaderについて参考にしたサイト。ItemReaders、ItemWritersについて大まかに書いてある。
 - [JdbcPagingItemReader/JdbcCursorItemReader/JdbcBatchItemWriterの実装サンプル](https://qiita.com/yuuman/items/9c28b8af0e2b08ad200c#jdbccursoritemreader)
