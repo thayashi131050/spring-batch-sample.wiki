@@ -275,7 +275,7 @@ pom.xml
 作成したspring Batchのユニットテストを実装する。
 ## 手順
 - 依存関係の追加
-  - 依存関係にspring-test-dbunitとdbunitを加える。
+  - xmlファイルに書いたデータベースの状態を設定するため、依存関係にspring-test-dbunitとdbunitを加える。
 ```
 pom.xml
 
@@ -300,6 +300,10 @@ pom.xml
       - application.propertiesなどを読み込めるようになる。
     - @TestExecutionListeners(...)
       - テストを監視し、様々な機能を提供するlistenerを設定できる。
+        - DependencyInjectionTestExecutionListener.class  
+テスト実行時にSpringのDI機能が利用可能になる。
+        - DbUnitTestExecutionListener.class  
+アノテーションを使用したデータのセットアップ、検証、後処理の機能が利用可能になる。
   - テストメソッドにアノテーションを付与する。
     - @ExpectedDatabase
       - テスト実行後のデータベースの想定結果を定義できる。
